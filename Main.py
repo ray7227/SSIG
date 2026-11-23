@@ -1479,6 +1479,90 @@ with tab_gis:
             except Exception as e:
                 st.error(f"Couldn't convert: {e}")
 
+    st.divider()
+    st.subheader("Merge files")
+    st.caption("Drop two or more GIS files (shapefile .zip or loose .shp/.dbf/.shx/.prj, KML, KMZ, GPX, "
+               "GeoJSON, GeoPackage) and download them as one file. A 'source' field shows which file each "
+               "feature came from.")
+    if not GEO_OK:
+        st.warning("Install geopandas to enable merging.")
+    else:
+        merge_files = st.file_uploader("Files to merge", accept_multiple_files=True, key="merge_up")
+        if merge_files:
+            parts, problems = [], []
+            if MAP_OK:
+                import maptools as _mt
+                groups, lonely = _mt._group_uploads(merge_files)
+                if lonely:
+                    problems.append("Shapefile parts without a .shp: " + ", ".join(lonely))
+                for nm, data, side in groups:
+                    try:
+                        for lab, g, _cl, _area in _mt._read_any(nm, data, side):
+                            parts.append((lab, g))
+                    except Exception as e:
+                        problems.append(f"{nm}: {e}")
+            else:
+                for f in merge_files:
+                    try:
+                        parts.append((f.name, _read_any_gis(f)))
+                    except Exception as e:
+                        problems.append(f"{f.name}: {e}")
+            for p in problems:
+                st.warning(p)
+            if parts:
+                summary = pd.DataFrame([{"File": lab, "Features": len(g),
+                                         "Type": ", ".join(sorted(set(g.geom_type.dropna())))} for lab, g in parts])
+                st.dataframe(summary, hide_index=True, use_container_width=True)
+                try:
+                    frames = []
+                    for lab, g in parts:
+                        g = g.set_crs(4326) if g.crs is None else g.to_crs(4326)
+                        g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
+                        g.insert(0, "source", lab)
+                        frames.append(g)
+                    merged = gpd.GeoDataFrame(pd.concat(frames, ignore_index=True), geometry="geometry", crs=4326)
+                    m1, m2 = st.columns([2, 1])
+                    merge_fmt = m1.selectbox("Download as", ["Shapefile (.zip)", "KMZ", "KML", "GeoJSON", "GPX"],
+                                             key="merge_fmt")
+                    merge_dis = m2.checkbox("Dissolve into one shape", value=False, key="merge_dissolve",
+                                            help="Joins all shapes of the same type (all polygons, all lines, "
+                                                 "all points) into one feature each. Attributes are dropped.")
+                    fam = merged.geom_type.str.replace("Multi", "", regex=False)
+                    if merge_dis:
+                        rows = []
+                        for t in ("Polygon", "LineString", "Point"):
+                            sub = merged[fam == t]
+                            if len(sub):
+                                geom = (sub.geometry.union_all() if hasattr(sub.geometry, "union_all")
+                                        else sub.geometry.unary_union)
+                                rows.append({"source": "merged", "name": f"merged {t.lower()}s", "geometry": geom})
+                        merged = gpd.GeoDataFrame(rows, geometry="geometry", crs=4326)
+                        fam = merged.geom_type.str.replace("Multi", "", regex=False)
+                    st.success(f"Merged {len(parts)} layer(s) into {len(merged)} feature(s).")
+                    if merge_fmt.startswith("Shapefile"):
+                        kinds = [t for t in ("Polygon", "LineString", "Point") if (fam == t).any()]
+                        label = {"Polygon": "polygons", "LineString": "lines", "Point": "points"}
+                        if len(kinds) == 1:
+                            mdata = gdf_to_shapefile_zip(merged, "merged")
+                        else:
+                            mdata = gdfs_to_shapefile_zip({f"merged_{label[k]}": merged[fam == k] for k in kinds})
+                            st.caption("A shapefile holds only one shape type, so the zip has one shapefile each for "
+                                       + ", ".join(label[k] for k in kinds) + ".")
+                        mfn, mmime = "merged.zip", "application/zip"
+                    elif merge_fmt == "KMZ":
+                        mdata, mfn, mmime = _gdf_to_kmz_bytes(merged), "merged.kmz", "application/vnd.google-earth.kmz"
+                    elif merge_fmt == "KML":
+                        mdata, mfn, mmime = (_gdf_to_kml_bytes(merged), "merged.kml",
+                                             "application/vnd.google-earth.kml+xml")
+                    elif merge_fmt == "GeoJSON":
+                        mdata, mfn, mmime = _gdf_to_geojson_bytes(merged), "merged.geojson", "application/geo+json"
+                    else:
+                        mdata, mfn, mmime = _gdf_to_gpx_bytes(merged), "merged.gpx", "application/gpx+xml"
+                    st.download_button(f"Download merged {merge_fmt}", mdata, file_name=mfn, mime=mmime,
+                                       key="merge_dl", type="primary")
+                except Exception as e:
+                    st.error(f"Couldn't merge: {e}")
+
 # ---- MAP ----
 with tab_map:
     if MAP_OK:
