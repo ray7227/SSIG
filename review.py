@@ -51,6 +51,10 @@ CHECKLIST = {
         ("All cross-references are clickable links",
          "Every mention of a table, figure, appendix, section or literature cited entry is a Word cross-reference "
          "(Ctrl + click jumps to it). Typed-in numbers like \"Table 3\" are not links."),
+        ("Section, appendix, figure and table mentions bolded",
+         "Every in-text mention is bold, e.g. **Section 3.2**, **Appendix C**, **Figure 1**, **Table 4**. "
+         "Tip: after inserting a cross-reference, select it and press Ctrl + B. Field codes keep the bold when "
+         "updated if the field has \\* MERGEFORMAT (the default)."),
         ("Everything can be picked in Cross-reference",
          "So new links can be added: tables and figures use Insert Caption, sections and appendix titles use "
          "Heading styles, and each literature cited entry has a bookmark. They then show up in "
