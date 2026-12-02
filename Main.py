@@ -355,7 +355,7 @@ CLUBROOT_INFO = [
 # EXPENSES REFERENCE (Vantage Point)
 # =========================
 EXPENSES_INFO = [
-    ("Daily meals", "Meals", "$20 x 3 meals = $60/day"),
+    ("Meals", "Meals", "$20/meal. Up to 4 hrs = 1 meal, up to 8 hrs = 2 meals, up to 12 hrs = 3 meals"),
     ("Truck mileage (actual)", "Mileage - Trucks", "Enter the day's km"),
     ("Fuel", "Mileage - flat rate", "Attach the fuel receipt to get reimbursed"),
     ("Data access fee", "Data access fee", "$25"),
@@ -600,8 +600,27 @@ def _bul(items): return {"type": "bul", "items": [i for i in items if i]}
 def _par(text): return {"type": "par", "text": text}
 def _tab(cols, rows): return {"type": "tab", "cols": cols, "rows": rows}
 
+MEAL_RATE = 20
+
+
+def meals_for_hours(hours):
+    """$20/meal. Up to 4 hrs = 1 meal, up to 8 hrs = 2, up to 12 hrs (or more) = 3."""
+    if not hours or hours <= 0:
+        return 0
+    return 1 if hours <= 4 else 2 if hours <= 8 else 3
+
+
+def meals_text(hours, days):
+    n = meals_for_hours(hours)
+    if not n or days <= 0:
+        return ""
+    total = n * days
+    return (f"{hours:g} hr days = {n} meal{'s' if n > 1 else ''}/day x {days} day{'s' if days > 1 else ''} "
+            f"= {total} meal{'s' if total > 1 else ''} = ${total * MEAL_RATE:,}")
+
+
 def build_plan(work, survey, loc_name, lat, lon, start, end,
-               vehicle, staff_type, water_ice, drive_hr, first_day, prime):
+               vehicle, staff_type, water_ice, drive_hr, first_day, prime, day_hours=None):
     before, during, after = [], [], []
     sr = ss = None
     is_survey = (work == "Protocol survey")
@@ -709,6 +728,9 @@ def build_plan(work, survey, loc_name, lat, lon, start, end,
     after.append(_par("Use the Photos tab to OCR-label and sort field photos by date."))
     after.append(_sub("Expenses"))
     after.append(_tab(["Expense", "Vantage Point", "Amount / notes"], [list(r) for r in EXPENSES_INFO]))
+    mt = meals_text(day_hours, (end - start).days + 1)
+    if mt:
+        after.append(_par("Meals this trip: " + mt + "."))
 
     return [("Before", before), ("During", during), ("After", after)]
 
@@ -1248,11 +1270,19 @@ with tab_plan:
     else:
         lat, lon = LOCATIONS[loc_name]
 
-    d1, d2 = st.columns(2)
+    d1, d2, d3 = st.columns(3)
     with d1:
         start = st.date_input("Start")
     with d2:
         end = st.date_input("End")
+    with d3:
+        day_hours = st.number_input("Hours per day", min_value=0.0, max_value=24.0, value=10.0, step=0.5,
+                                    help="For meals: $20/meal. Up to 4 hrs = 1 meal, up to 8 hrs = 2 meals, "
+                                         "up to 12 hrs = 3 meals.")
+    if end >= start:
+        _mt = meals_text(day_hours, (end - start).days + 1)
+        if _mt:
+            st.caption("Meals: " + _mt)
 
     with st.expander("Safety details"):
         s1, s2 = st.columns(2)
@@ -1269,7 +1299,7 @@ with tab_plan:
         st.warning("End date is before start date.")
     else:
         sections = build_plan(work, survey, loc_name, lat, lon, start, end,
-                              vehicle, staff_type, water_ice, drive_hr, first_day, prime)
+                              vehicle, staff_type, water_ice, drive_hr, first_day, prime, day_hours)
         title = f"Field Plan - {survey or work}"
         header = [f"Work: {work}", f"Survey: {survey}" if survey else "",
                   f"Location: {loc_name}", f"Dates: {start:%b %d} to {end:%b %d, %Y}"]
