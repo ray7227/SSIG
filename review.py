@@ -71,6 +71,10 @@ CHECKLIST = {
          "Genus capitalized, species lowercase, both italicized, e.g. *Ursus americanus*."),
         ("Acts italicized",
          "The name of the Act only, e.g. *Water Act*, *Wildlife Act*, *Species at Risk Act*."),
+        ("Regulatory language",
+         "Formal, precise wording. Write \"approximately\" instead of about, around, roughly or ~. "
+         "Write \"greater than\" / \"less than\" instead of > or < in text. No contractions (do not, "
+         "not don't) and no casual words (a lot, pretty, kind of, basically)."),
         ("Text justified", "Body text uses justified alignment."),
     ],
 }
