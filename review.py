@@ -43,6 +43,22 @@ CHECKLIST = {
          "Treat the reference list on its own: define each acronym once at its first mention there too, "
          "e.g. \"Government of Alberta (GoA)\" first, then \"GoA\"."),
     ],
+    "Formatting": [
+        ("Appendix footers match the appendix name",
+         "Footer = project number, dash, appendix title in title case. e.g. APPENDIX C WATERBODY MAPPING has the "
+         "footer \"26.101321.01 \u2013 Waterbody Mapping\". Put each appendix in its own section and turn off "
+         "Link to Previous so footers don't carry over."),
+        ("All cross-references are clickable links",
+         "Every mention of a table, figure, appendix, section or literature cited entry is a Word cross-reference "
+         "(Ctrl + click jumps to it). Typed-in numbers like \"Table 3\" are not links."),
+        ("Everything can be picked in Cross-reference",
+         "So new links can be added: tables and figures use Insert Caption, sections and appendix titles use "
+         "Heading styles, and each literature cited entry has a bookmark. They then show up in "
+         "References > Cross-reference. Select all and press F9 to update numbers before sending."),
+        ("Species names italicized",
+         "Scientific names in italics everywhere, including tables, figures and appendices, e.g. "
+         "*Alces alces*. Common names are not italicized."),
+    ],
     "Style": [
         ("Proper names capitalized (except plant species)",
          "Common practice in scientific literature. Wildlife common names capitalized, e.g. Black Bear, "
